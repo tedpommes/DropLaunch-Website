@@ -6,38 +6,39 @@
     <title>DropLaunch Demo</title>
     <meta name="description" content="Try DropLaunch in your browser: set up a Rust server, start a map, and collect bug reports from testers. Everything is simulated." />
     <link rel="icon" type="image/png" href="logo.png" />
-    <link rel="stylesheet" href="styles.css?v=7be547c658" />
+    <link rel="stylesheet" href="styles.css?v=dde5365248" />
     <!-- The theme in use, before anything shows (theme.js keeps this copy up to date). -->
     <script>
       try {
         for (const [name, value] of Object.entries(JSON.parse(localStorage.getItem("droplaunch.theme")) ?? {})) document.documentElement.style.setProperty(name, value);
       } catch {}
     </script>
-    <link rel="stylesheet" href="demo.css?v=7be547c658" />
+    <link rel="stylesheet" href="demo.css?v=dde5365248" />
     <script type="importmap">
     {
       "imports": {
-        "./about.js": "./about.js?v=7be547c658",
-        "./app.js": "./app.js?v=7be547c658",
-        "./console.js": "./console.js?v=7be547c658",
-        "./dropdown.js": "./dropdown.js?v=7be547c658",
-        "./game.js": "./game.js?v=7be547c658",
-        "./graph.js": "./graph.js?v=7be547c658",
-        "./guide.js": "./guide.js?v=7be547c658",
-        "./i18n.js": "./i18n.js?v=7be547c658",
-        "./kits.js": "./kits.js?v=7be547c658",
-        "./layout.js": "./layout.js?v=7be547c658",
-        "./mapcanvas.js": "./mapcanvas.js?v=7be547c658",
-        "./maps.js": "./maps.js?v=7be547c658",
-        "./mapviewer.js": "./mapviewer.js?v=7be547c658",
-        "./menu.js": "./menu.js?v=7be547c658",
-        "./playtest.js": "./playtest.js?v=7be547c658",
-        "./rent.js": "./rent.js?v=7be547c658",
-        "./server.js": "./server.js?v=7be547c658",
-        "./settings.js": "./settings.js?v=7be547c658",
-        "./theme.js": "./theme.js?v=7be547c658",
-        "./updates.js": "./updates.js?v=7be547c658",
-        "./util.js": "./util.js?v=7be547c658"
+        "./about.js": "./about.js?v=dde5365248",
+        "./addons.js": "./addons.js?v=dde5365248",
+        "./app.js": "./app.js?v=dde5365248",
+        "./console.js": "./console.js?v=dde5365248",
+        "./dropdown.js": "./dropdown.js?v=dde5365248",
+        "./game.js": "./game.js?v=dde5365248",
+        "./graph.js": "./graph.js?v=dde5365248",
+        "./guide.js": "./guide.js?v=dde5365248",
+        "./i18n.js": "./i18n.js?v=dde5365248",
+        "./kits.js": "./kits.js?v=dde5365248",
+        "./layout.js": "./layout.js?v=dde5365248",
+        "./mapcanvas.js": "./mapcanvas.js?v=dde5365248",
+        "./maps.js": "./maps.js?v=dde5365248",
+        "./mapviewer.js": "./mapviewer.js?v=dde5365248",
+        "./menu.js": "./menu.js?v=dde5365248",
+        "./playtest.js": "./playtest.js?v=dde5365248",
+        "./rent.js": "./rent.js?v=dde5365248",
+        "./server.js": "./server.js?v=dde5365248",
+        "./settings.js": "./settings.js?v=dde5365248",
+        "./theme.js": "./theme.js?v=dde5365248",
+        "./updates.js": "./updates.js?v=dde5365248",
+        "./util.js": "./util.js?v=dde5365248"
       }
     }
     </script>
@@ -82,6 +83,7 @@
         <symbol id="i-bug" viewBox="0 0 24 24"><path d="M9 7.5a3 3 0 0 1 6 0M7.5 10h9v4.5a4.5 4.5 0 0 1-9 0zM12 10v9M4 13.5h3.5M16.5 13.5H20M5.5 8.5l2.2 1.7M18.5 8.5l-2.2 1.7M5.5 19l2.4-1.8M18.5 19l-2.4-1.8" /></symbol>
         <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></symbol>
         <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14" /></symbol>
+        <symbol id="i-puzzle" viewBox="0 0 24 24"><path d="M10 4.5a2 2 0 0 1 4 0V6h4a1 1 0 0 1 1 1v4h-1.5a2 2 0 0 0 0 4H19v4a1 1 0 0 1-1 1h-4v-1.5a2 2 0 0 0-4 0V20H6a1 1 0 0 1-1-1v-4h1.5a2 2 0 0 0 0-4H5V7a1 1 0 0 1 1-1h4z" /></symbol>
         <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9.5 18h5M10.5 21h3M12 3a6 6 0 0 0-3.7 10.7c.7.6 1.2 1.4 1.2 2.3h5c0-.9.5-1.7 1.2-2.3A6 6 0 0 0 12 3z" /></symbol>
         <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M17.5 19a4.5 4.5 0 0 0 .5-8.97A7 7 0 0 0 4.4 11.6 3.75 3.75 0 0 0 6.5 19z" /><path d="M12 11v5M9.5 13.5 12 11l2.5 2.5" /></symbol>
         <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" /></symbol>
@@ -420,11 +422,11 @@
               <li data-task="server"><span class="task-icon"></span><div class="task-body"><div class="task-title" data-t="setup.task.server"></div><div class="task-detail"></div><div class="task-bar"><div></div></div></div></li>
               <li data-task="framework"><span class="task-icon"></span><div class="task-body"><div class="task-title" id="task-framework-title" data-t="common.modFramework"></div><div class="task-detail"></div><div class="task-bar"><div></div></div></div></li>
               <li data-task="startfile"><span class="task-icon"></span><div class="task-body"><div class="task-title" data-t="setup.task.startfile"></div><div class="task-detail"></div><div class="task-bar"><div></div></div></div></li>            </ol>
-            <div class="setup-log" id="setup-log" hidden></div>
           </div>
         </section>
 
-        <!-- 2 and 3: the choices, also while the files download (they're used once the download is done).
+        <!-- 2 and 3: the choices, also while the files download (they're used once the download is done,
+             then they stay in view, locked, until it's finished).
              What works without mods comes first; the mod options show once Carbon or Oxide is picked. -->
         <div class="setup-options" id="setup-options">
           <section class="setup-step">
@@ -505,12 +507,12 @@
         <div class="setup-actions" id="setup-actions">
           <button class="btn btn-link" id="setup-later" data-t="setup.later"></button>
           <span class="spacer"></span>
+          <!-- While it runs: on the right, and Next takes its place once it's done. -->
           <label class="check setup-auto" id="setup-auto-row" hidden>
             <input type="checkbox" id="setup-auto" />
             <span class="box"><svg><use href="#i-check" /></svg></span>
             <span class="check-text" data-t="setup.autoContinue"></span>
           </label>
-          <button class="btn btn-danger" id="setup-cancel" hidden><svg><use href="#i-x" /></svg><span data-t="common.cancel"></span></button>
           <button class="btn btn-primary btn-lg" id="setup-next" hidden><span data-t="setup.next"></span><svg><use href="#i-arrow-right" /></svg></button>
           <button class="btn btn-primary btn-lg" id="setup-fix"><svg><use href="#i-wrench" /></svg><span id="setup-fix-label" data-t="setup.fix"></span></button>
           <button class="btn btn-primary btn-lg countdown" id="setup-close" hidden><span id="setup-close-label" data-t="setup.continue"></span><i class="countdown-bar" id="setup-countdown"></i></button>
@@ -518,32 +520,59 @@
       </div>
     </div>
 
-    <!-- First start: what DropLaunch does, then setup -->
+    <!-- First start: set up a local Rust server, or test custom maps. Both set up the same server;
+         the choice sets the setup window's options (the map ones on for testing maps). -->
     <div class="overlay" id="welcome" hidden>
-      <div class="setup welcome" role="dialog" aria-modal="true" aria-labelledby="welcome-title">
+      <!-- tabindex -1 with data-focus: the dialog itself takes the focus when it opens, not the first
+           choice (which would look picked before anything is pointed at); Tab goes to the choices. -->
+      <div class="setup welcome" role="dialog" aria-modal="true" aria-labelledby="welcome-title" tabindex="-1" data-focus="dialog">
         <div class="setup-hero">
           <img src="logo.png" alt="" class="setup-logo" />
           <div>
             <h2 id="welcome-title" data-t="welcome.title"></h2>
-            <p data-t="welcome.sub"></p>
+            <p data-t="welcome.ask"></p>
           </div>
         </div>
-        <button class="welcome-card" id="welcome-host">
-          <span class="welcome-art" aria-hidden="true"><svg><use href="#i-server" /></svg></span>
-          <span class="welcome-icon"><svg><use href="#i-server" /></svg></span>
-          <span class="welcome-content">
-            <strong data-t="welcome.setUp"></strong>
-            <!-- The downloads say whether there's room for them (app.js, renderWelcome) -->
-            <span class="welcome-facts">
-              <span id="welcome-steamcmd"><svg><use href="#i-download" /></svg><span data-t="welcome.steamcmd"></span></span>
-              <span id="welcome-server"><svg><use href="#i-download" /></svg><span></span></span>
-              <!-- The folders it makes, and a word when it isn't in a folder of its own -->
-              <span id="welcome-folders" hidden></span>
-              <span id="welcome-place" class="warn" hidden></span>
+        <!-- Two halves split by a diagonal (one above the other when narrow): the hovered one grows
+             a little. Where a half sits is .ws-left/.ws-right, its colour .ws-maps/.ws-host. -->
+        <div class="welcome-split">
+          <button class="ws-half ws-left ws-maps" id="welcome-maps">
+            <span class="ws-art" aria-hidden="true"><svg><use href="#i-map" /></svg></span>
+            <span class="ws-content">
+              <span class="welcome-icon"><svg><use href="#i-map" /></svg></span>
+              <strong data-t="welcome.maps"></strong>
+              <span class="ws-text" data-t="welcome.maps.text"></span>
+              <span class="ws-facts">
+                <span><svg><use href="#i-check" /></svg><span data-t="welcome.maps.fact1"></span></span>
+                <span><svg><use href="#i-check" /></svg><span data-t="welcome.maps.fact2"></span></span>
+              </span>
             </span>
-          </span>
-          <span class="welcome-go"><span data-t="welcome.go"></span><svg><use href="#i-arrow-right" /></svg></span>
-        </button>
+            <span class="ws-go"><span data-t="welcome.go"></span><svg><use href="#i-arrow-right" /></svg></span>
+          </button>
+          <button class="ws-half ws-right ws-host" id="welcome-host">
+            <span class="ws-art" aria-hidden="true"><svg><use href="#i-server" /></svg></span>
+            <span class="welcome-icon"><svg><use href="#i-server" /></svg></span>
+            <span class="ws-content">
+              <strong data-t="welcome.local"></strong>
+              <span class="ws-text" data-t="welcome.local.text"></span>
+              <span class="ws-facts">
+                <span><span data-t="welcome.local.fact1"></span><svg><use href="#i-check" /></svg></span>
+                <span><span data-t="welcome.local.fact2"></span><svg><use href="#i-check" /></svg></span>
+              </span>
+              <span class="ws-go"><span data-t="welcome.go"></span><svg><use href="#i-arrow-right" /></svg></span>
+            </span>
+          </button>
+          <span class="ws-seam" aria-hidden="true"></span>
+          <span class="ws-or" aria-hidden="true" data-t="welcome.or"></span>
+        </div>
+        <!-- What both download, their size green or red (app.js, renderWelcome); the folders it makes,
+             and a word when it isn't in a folder of its own -->
+        <div class="welcome-facts">
+          <span id="welcome-steamcmd"><svg><use href="#i-download" /></svg><span data-t="welcome.steamcmd"></span></span>
+          <span id="welcome-server"><svg><use href="#i-download" /></svg><span></span></span>
+          <span id="welcome-folders" hidden></span>
+          <span id="welcome-place" class="warn" hidden></span>
+        </div>
         <label class="check welcome-guide">
           <input type="checkbox" id="welcome-guide" checked />
           <span class="box"><svg><use href="#i-check" /></svg></span>
@@ -687,8 +716,8 @@
     </div>
     <div class="toast" id="toast" hidden></div>
 
-    <script src="mock.js?v=7be547c658" data-demo></script>
-    <script src="demo.js?v=7be547c658"></script>
-    <script type="module" src="app.js?v=7be547c658"></script>
+    <script src="mock.js?v=dde5365248" data-demo></script>
+    <script src="demo.js?v=dde5365248"></script>
+    <script type="module" src="app.js?v=dde5365248"></script>
   </body>
 </html>

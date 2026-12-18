@@ -15,6 +15,13 @@
 /demo/app/*
   X-Robots-Tag: noindex
 
+# The demo's add-ons (the Start file maker): their frames are sandboxed, with no origin of their
+# own, so their scripts and texts only load with this; and the window asks every page in them to
+# take its policy (DropLaunch sends the same for add-on pages).
+/demo/app/addons/*
+  Access-Control-Allow-Origin: *
+  Allow-CSP-From: *
+
 # Pictures, styles and scripts change rarely: a week in the browser's cache. After changing
 # site.css, site.js or generator.js, raise the ?v= number where the pages load them.
 /assets/*

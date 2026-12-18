@@ -37,8 +37,10 @@
   api.core.invoke = (cmd, args = {}) => {
     if (cmd === "setup_all") return setupAll(args);
     if (cmd === "update_setup_options" && setup) {
+      // (Next sends them all, Run test map server too: the mock still doesn't start the server.)
       Object.assign(setup.options, args.options);
       Object.assign(setup.mock, args.options, { startServer: false });
+      return run(cmd, { ...args, options: { ...args.options, startServer: false } });
     }
     return run(cmd, args);
   };
@@ -46,8 +48,8 @@
   // ---------------------------------------------------------------- the setup
   // The mock plans the setup with the options it starts with, plays it fast and starts the server
   // right at its end. Here the setup goes slower, so there's time to look at the options (and
-  // change them while it downloads, as in the app), and the server waits until the setup window
-  // closes: Continue, or by itself when Continue when done is ticked.
+  // change them while it downloads; the app keeps them open until Next), and the server waits
+  // until the setup window closes: Continue, or by itself when Continue when done is ticked.
   /** How much slower the mock's timers run during the setup. */
   const SETUP_SLOWER = 3;
   let slower = 1;
@@ -61,40 +63,11 @@
   /** The setup that runs: the window's options (as changed meanwhile) and the mock's copy. */
   let setup = null;
 
-  /**
-   * In the app the options close once the downloads are done (they're used from then on), which
-   * in the demo is only part of the way. Here they stay open to the end, to read them and try
-   * Detect my Steam IDs. Done, Continue when done goes and Cancel turns into Next, as in the app;
-   * Next shows how it went.
-   */
-  function keepOptionsOpen() {
-    const [options, tasks, log, result, start] = ["setup-options", "setup-tasks", "setup-log", "setup-result", "setup-start"].map((id) => document.getElementById(id));
-    // Nothing to download (the server's there already): straight to the steps, as in the app.
-    if (!options || options.hidden) return;
-    // The app stops passing on changed options once they'd be used: Run test map server still counts.
-    const follow = () => setup && (setup.options.startServer = start.checked);
-    const hold = () => {
-      if (!result.hidden) {
-        watch.disconnect();
-        start.removeEventListener("change", follow);
-        return;
-      }
-      if (options.hidden) options.hidden = false;
-      if (!log.hidden) log.hidden = true;
-      if (!tasks.classList.contains("compact")) tasks.classList.add("compact");
-    };
-    const watch = new MutationObserver(hold);
-    for (const node of [options, log, result]) watch.observe(node, { attributes: true, attributeFilter: ["hidden"] });
-    watch.observe(tasks, { attributes: true, attributeFilter: ["class"] });
-    start.addEventListener("change", follow);
-  }
-
   async function setupAll(args) {
     const options = { ...args.options };
     const mock = { ...options, startServer: false };
     setup = { options, mock, framework: false };
     slower = SETUP_SLOWER;
-    keepOptionsOpen();
     let summary;
     try {
       summary = await run("setup_all", { ...args, options: mock });

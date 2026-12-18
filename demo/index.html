@@ -23,7 +23,7 @@
     <link rel="stylesheet" href="/assets/site.css?v=2" />
     <link rel="stylesheet" href="/demo/tour.css?v=4" />
     <script src="/assets/site.js?v=1" defer></script>
-    <script src="/demo/tour.js?v=8" defer></script>
+    <script src="/demo/tour.js?v=9" defer></script>
     <script src="/demo/folder.js?v=1" defer></script>
   </head>
   <body class="tour-page">
@@ -67,7 +67,7 @@
     <main class="tour-main" id="main">
       <!-- On a small screen: the step to do next, above the window. -->
       <a class="tour-mini" id="tour-mini" href="#tour">
-        <span class="tour-mini-count" id="tour-mini-count">0 of 15</span>
+        <span class="tour-mini-count" id="tour-mini-count">0 of 16</span>
         <span class="tour-mini-title" id="tour-mini-title">Start the setup</span>
         <svg class="icon"><use href="#i-chevron" /></svg>
       </a>
@@ -119,7 +119,7 @@
           <p>Everything DropLaunch does on a real PC, in order. Steps tick off as they happen in the window: downloads, the server and Rust are simulated.</p>
           <div class="tour-progress">
             <div class="tour-bar"><i id="tour-bar"></i></div>
-            <span id="tour-count" aria-live="polite">0 of 15 done</span>
+            <span id="tour-count" aria-live="polite">0 of 16 done</span>
           </div>
         </div>
 
@@ -131,7 +131,7 @@
                 <button class="step-head" type="button"><span class="step-mark"></span><span class="step-title">Start the setup</span><span class="step-note"></span></button>
                 <div class="step-body">
                   <p>A Rust server needs two things from Valve: SteamCMD and the server files. One click gets both, plus a mod framework and the start files.</p>
-                  <p class="step-how"><b>Do it</b>Click <b>Set up a server</b> on the welcome screen. Closed it? <b>Fix it</b> on the Maps page opens the same setup.</p>
+                  <p class="step-how"><b>Do it</b>Click <b>Test my custom maps</b> on the welcome screen: it also turns on the DropLaunch plugin for bug reports. Closed it? <b>Fix it</b> on the Maps page opens the same setup.</p>
                 </div>
               </li>
               <li class="step" data-step="steamcmd">
@@ -258,6 +258,14 @@
                 <div class="step-body">
                   <p>DropLaunch takes more than maps: a <code>.zip</code> with a map and its start file, start files from the generator, kits, themes and language files. Each goes where it belongs, and <b>Settings → Dropped assets</b> lists what you dropped.</p>
                   <p class="step-how"><b>Do it</b>Drag another file from the Downloads folder onto the window, like <b>Sunrise theme.json</b> for new colours.</p>
+                </div>
+              </li>
+              <li class="step" data-step="addon">
+                <button class="step-head" type="button"><span class="step-mark"></span><span class="step-title">Add an add-on</span><span class="step-note"></span></button>
+                <div class="step-body">
+                  <p>Add-ons are pages anyone can make for DropLaunch, each in a tab of its own. The <b>Start file maker</b> builds a start file for a procedural map, setting by setting, and adds it to your map list. Before one is added, DropLaunch shows what it may do.</p>
+                  <p class="step-pc"><b>On your PC</b><code>DropLaunch\DropLaunch-data\Add-ons</code></p>
+                  <p class="step-how"><b>Do it</b>Open <b>Settings → Add-ons</b>, click <b>Show add-ons to download</b> and add the <b>Start file maker</b>. Want to make one? See the <a href="https://github.com/tedpommes/DropLaunch/blob/main/addons/README.md" target="_blank" rel="noopener">add-on guide</a>.</p>
                 </div>
               </li>
             </ol>

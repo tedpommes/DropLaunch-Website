@@ -20,8 +20,14 @@
   const demo = params.has("demo") || Boolean(document.currentScript?.hasAttribute("data-demo"));
   const tour = document.currentScript?.dataset.demo === "tour";
   const SPEED = demo ? 4 : 3; // replay faster than real time
-  const base = demo ? "C:\\Users\\You\\Desktop\\DropLaunch" : "C:\\Users\\TP\\Desktop\\Droplaaauc";
+  let base = "C:\\Users\\You\\Desktop\\DropLaunch";
   const server = `${base}\\Server_Files`;
+  // Add-on pages: the preview serves the repo's addons/ as /__addons/; the demo's build puts the
+  // public ones (the SDK, the Start file maker) in addons/<build>/ next to this file (mock.js?v=<build>).
+  const build = document.currentScript?.src ? new URL(document.currentScript.src).searchParams.get("v") : null;
+  const addonRoot = build ? new URL(`addons/${build}/`, document.currentScript.src).href : "/__addons/";
+  /** The add-ons "Add-ons to download" offers (addons/download in the repo). */
+  const ONLINE_ADDONS = [{ id: "procgen-start", size: 17766 }];
   const branches = [
     { name: "public", buildid: "25681086", timeUpdated: 1790979007, description: "" },
     { name: "staging", buildid: "25765323", timeUpdated: 1791331311, description: "" },
@@ -43,7 +49,7 @@
   };
   const now = Math.floor(Date.now() / 1000);
   const snap = {
-    version: "2.0.3",
+    version: "2.1.1",
     platform: "windows",
     canHost: true,
     baseDir: base,
@@ -99,6 +105,8 @@
     cleanClientMaps: true,
     updateCheck: true,
     updateFramework: true,
+    steamcmdUpdate: "+@ShutdownOnFailedCommand 1 +@NoPromptForPassword 1 +force_install_dir %DIR% +login anonymous +app_update 258550 -beta %BRANCH% %VALIDATE% +quit",
+    steamcmdUpdateDefault: "+@ShutdownOnFailedCommand 1 +@NoPromptForPassword 1 +force_install_dir %DIR% +login anonymous +app_update 258550 -beta %BRANCH% %VALIDATE% +quit",
     skippedUpdate: null,
     owner: null,
     whitelist: false,
@@ -109,6 +117,18 @@
     serverRunning: false,
     welcomed: !fresh,
     guide: { on: false, seen: [], done: [] },
+    advanced: {},
+    advancedDefaults: {
+      steamcmdUrl: "https://steamcdn-a.akamaihd.net/client/installer/steamcmd.zip",
+      carbonUrl: "https://github.com/CarbonCommunity/Carbon/releases/download/production_build/Carbon.Windows.Release.zip",
+      oxideUrl: "https://github.com/OxideMod/Oxide.Rust/releases/latest/download/Oxide.Rust.zip",
+      rusteditUrl: "https://raw.githubusercontent.com/k1lly0u/Oxide.Ext.RustEdit/master/Oxide.Ext.RustEdit.dll",
+      readyText: "Server startup complete",
+      rconText: "WebSocket RCON Started",
+    },
+    watchDir: null,
+    pluginEdited: params.has("edited"),
+    hooks: { beforeStart: "before_start.bat", afterUpdate: "after_update.bat", hasBeforeStart: params.has("hooks"), hasAfterUpdate: false },
   };
   const maps = params.has("empty") || tour
     ? []
@@ -132,7 +152,9 @@
     : [{ path: "D:\\RustEdit\\Exports\\DISABLE_ZAPRET3.map", name: "DISABLE_ZAPRET3", folder: "D:\\RustEdit\\Exports", size: 7228587, modified: now - 7200, startFile: null, outside: true, started: now - 5400 }];
 
   let cancelled = false;
-  const wait = (s) => new Promise((r) => setTimeout(r, (s * 1000) / SPEED));
+  /** The setup run's options as the window last sent them (update_setup_options). */
+  let setupLive = null;
+  const wait =(s) => new Promise((r) => setTimeout(r, (s * 1000) / SPEED));
   const line = (text, source = "steamcmd") => ({ kind: "line", source, text });
 
   // ------------------------------------------------------------ events
@@ -140,6 +162,8 @@
   function emit(name, payload) {
     for (const cb of listeners[name] ?? []) cb({ event: name, payload });
   }
+  /** Any event from "the backend", by hand (trying what the window does with it). */
+  window.__mockEmit = emit;
   const event = {
     listen(name, cb) {
       (listeners[name] ??= []).push(cb);
@@ -228,7 +252,9 @@
   ];
 
   const task = (task, state, detail = "") => ({ kind: "task", task, state, detail });
-  const setupScript = (opts) => [
+  // The downloads, then (after Next when the window holds it) the rest, with the options as they
+  // are by then.
+  const setupDownloads = (opts) => [
     [0.0, task("steamcmd", "active")],
     [0.0, line(`SteamCMD not found in ${base}\\SteamCMD - downloading it.`, "app")],
     ...progressSteps("Downloading SteamCMD", 775000, 4, 1.2),
@@ -246,6 +272,8 @@
     ...progressSteps("Verifying download", 5520792242, 3, 4, (p, d) => ` Update state (0x81) verifying update, progress: ${p.toFixed(2)} (${d} / 5520792242)`),
     [0.3, line("Success! App '258550' fully installed.")],
     [0.0, task("server", "done", `Build 25681086 (${opts.branch} branch)`)],
+  ];
+  const setupRest = (opts) => [
     ...(opts.framework === "none"
       ? [[0.0, task("framework", "skipped", "Not selected")]]
       : [
@@ -355,7 +383,7 @@
   const builtInThemes = async () =>
     (mockThemes ??= await Promise.all(
       ["default", "light", "grey", "vibrant"].map(async (id) => {
-        const file = await (await fetch(`themes/${id}.json?v=7be547c658`)).json();
+        const file = await (await fetch(`themes/${id}.json?v=dde5365248`)).json();
         return { id, name: file.theme.name, mode: file.theme.mode, source: "builtIn", file: null, colors: file.colors };
       }),
     ));
@@ -732,10 +760,12 @@
   let testers = [];
   let testerTimers = [];
   let bugCount = 0;
+  /** Testers whose reports are ignored (a report's "Ignore this tester"), by SteamID. */
+  const ignoredTesters = new Set();
 
   function addReport(tester, text) {
     const map = mapView();
-    if (!map) return;
+    if (!map || ignoredTesters.has(tester.id)) return;
     const book = bookOf(map.key);
     if (!book.reports.length) book.next = 0;
     book.next += 1;
@@ -843,7 +873,7 @@
       case "get_state":
         return structuredClone(snap);
       case "language_state": {
-        const file = await (await fetch("lang/en.json?v=7be547c658")).json();
+        const file = await (await fetch("lang/en.json?v=dde5365248")).json();
         const languages = [{ code: "en", name: "English", source: "builtIn", file: null }, ...structuredClone(addedLanguages)];
         return { code: "en", name: "English", strings: file.strings, languages, folder: `${base}\\DropLaunch-data\\Languages` };
       }
@@ -958,6 +988,44 @@
         if (args.options.notifySaves != null) snap.notifySaves = args.options.notifySaves;
         for (const key of ["desktopNotifications", "cleanClientMaps", "updateCheck", "welcomed", "whitelist", "whitelistIds", "backupClientMaps", "profiler", "updateFramework"]) if (args.options[key] != null) snap[key] = args.options[key];
         if (args.options.skippedUpdate != null) snap.skippedUpdate = args.options.skippedUpdate || null;
+        if (args.options.steamcmdUpdate != null) {
+          // The main checks of steamcmd/command.rs (the real ones are in Rust).
+          const words = args.options.steamcmdUpdate.trim().split(/\s+/).filter(Boolean);
+          if (!words.length) snap.steamcmdUpdate = snap.steamcmdUpdateDefault;
+          else if (!/\+force_install_dir %DIR%/i.test(words.join(" "))) throw "Keep +force_install_dir %DIR% in the command: that's where the server files go.";
+          else if (!/^\+quit$/i.test(words.at(-1))) throw "End the command with +quit, or SteamCMD waits for more commands.";
+          else if (/[&|<>^()!'`;*?]/.test(words.join(" "))) throw "The command can only have letters, numbers, spaces and + - _ . @ / \\ : = , (with quotes around an argument that has spaces).";
+          else snap.steamcmdUpdate = words.join(" ");
+        }
+        if (args.options.advanced) {
+          // The main checks of advanced.rs and startfile.rs (the real ones are in Rust).
+          const a = args.options.advanced;
+          const next = { ...snap.advanced };
+          for (const key of ["steamcmdUrl", "carbonUrl", "oxideUrl", "rusteditUrl"]) {
+            if (a[key] == null) continue;
+            const url = a[key].trim();
+            if (url && !/^https:\/\/[^\s/?#]+\.[^\s"<>|^`\\]*$/i.test(url)) throw url.toLowerCase().startsWith("https://") ? "That isn't a link DropLaunch can use: one line, up to 500 characters, without spaces, quotes or < > | ^ \\." : "A download link has to start with https://.";
+            next[key] = url && url !== snap.advancedDefaults[key] ? url : undefined;
+          }
+          for (const key of ["readyText", "rconText"]) {
+            if (a[key] == null) continue;
+            const text = a[key].trim();
+            if (text && (text.length < 4 || text.length > 120)) throw "The text has to be one line of 4 to 120 characters.";
+            next[key] = text && text !== snap.advancedDefaults[key] ? text : undefined;
+          }
+          if (a.startArgs != null) {
+            const text = a.startArgs.trim();
+            const arg = /(?:^|\s)\+([A-Za-z][A-Za-z0-9_.]*)[ \t]+(?:"([^"\r\n]*)"|([^\s"^]+))/g;
+            if (text && text.replace(arg, " ").trim()) throw `Only +name value arguments on one line, like +rustedit.key "your key" (with quotes around a value that has spaces).`;
+            const own = [...text.matchAll(arg)].map((m) => m[1].toLowerCase()).find((n) => ["server.levelurl", "server.identity", "rcon.ip", "rcon.password", "rcon.web", "logfile", "server.level", "server.seed", "server.worldsize"].includes(n));
+            if (own) throw `DropLaunch sets +${own} itself, so it can't go here.`;
+            next.startArgs = text || undefined;
+          }
+          if (a.watchDir != null) next.watchDir = a.watchDir || undefined;
+          for (const key of Object.keys(next)) if (next[key] === undefined) delete next[key];
+          snap.advanced = next;
+          snap.watchDir = next.watchDir ?? null;
+        }
         if (args.options.guide) {
           const g = args.options.guide;
           if (g.reset) Object.assign(snap.guide, { seen: [], done: [] });
@@ -978,7 +1046,7 @@
       case "check_update":
         await new Promise((r) => setTimeout(r, 500));
         return params.has("update") || params.has("updatefail")
-          ? { current: snap.version, version: "2.1.0", notes: "- Map previews in the list\n- Bug reports from testers, with their position on the map\n- Faster map pictures", published: "2026-10-20", size: 16400000, page: "https://github.com/tedpommes/DropLaunch/releases/latest" }
+          ? { current: snap.version, version: "2.1.2", notes: window.__mockUpdateNotes ?? "- Map previews in the list\n- Bug reports from testers, with their position on the map\n- Faster map pictures", published: "2026-10-20", size: 16400000, page: "https://github.com/tedpommes/DropLaunch/releases/latest" }
           : null;
       case "install_update": {
         const total = 16400000;
@@ -992,6 +1060,8 @@
       case "set_folder":
         return structuredClone(snap);
       case "pick_folder":
+        // ?pick: a folder is picked (to try what comes after).
+        if (params.has("pick")) return `${base}\\RustEdit`;
         onPc("On your PC this opens a window to pick a folder.");
         return null;
       case "open_folder":
@@ -1005,7 +1075,9 @@
         openLink(args.url);
         return null;
       case "forget_map":
+        return null;
       case "update_setup_options":
+        if (setupLive) Object.assign(setupLive, args.options);
         return null;
       case "steam_accounts":
         return params.has("nosteam") ? [] : [{ steamId: "76561198000000001", name: demo ? "You" : "Map Maker", active: true }, { steamId: "76561198000000005", name: "Alt account", active: false }];
@@ -1048,9 +1120,20 @@
         return args.player ? 1 : testers.length;
       case "playtest_save_report":
         throw demo ? "The demo can't save files. In DropLaunch this saves the reports as one HTML page you can send to someone." : "mock: no files";
+      case "playtest_ignore":
+        // That tester's reports are gone, and new ones from them don't come in.
+        ignoredTesters.add(args.steamId);
+        for (const b of Object.values(books)) b.reports = b.reports.filter((x) => x.steamId !== args.steamId);
+        emitPlaytest();
+        return playtestView();
+      case "bug_reports_unignore": {
+        const n = ignoredTesters.size;
+        ignoredTesters.clear();
+        return n;
+      }
       case "bug_reports_summary": {
         const kept = Object.values(books).filter((b) => b.reports.length);
-        return { reports: kept.reduce((n, b) => n + b.reports.length, 0), maps: kept.length };
+        return { reports: kept.reduce((n, b) => n + b.reports.length, 0), maps: kept.length, ignored: ignoredTesters.size };
       }
       case "bug_reports_clear": {
         let n = 0;
@@ -1166,8 +1249,15 @@
       case "setup_all": {
         cancelled = false;
         const started = Date.now();
-        const opts = args.options;
-        const ok = await play(setupScript(opts), args.onEvent);
+        const opts = (setupLive = { ...args.options });
+        let ok = await play(setupDownloads(opts), args.onEvent);
+        if (ok && opts.hold) {
+          args.onEvent.onmessage?.({ kind: "held" });
+          while (opts.hold && !cancelled) await wait(0.15);
+          ok = !cancelled;
+        }
+        if (ok) ok = await play(setupRest(opts), args.onEvent);
+        setupLive = null;
         const seconds = (Date.now() - started) / 1000;
         if (!ok) {
           args.onEvent.onmessage?.(task("server", "failed", "Cancelled"));
@@ -1200,12 +1290,20 @@
         const detail = [`Build 25681086 (${opts.branch} branch)`, ...fw, ...(opts.startServer ? ["server starting"] : [])].join(" · ");
         return { ok: true, cancelled: false, title: "DropLaunch is ready", detail, buildid: "25681086", seconds };
       }
+      case "restore_plugin":
+        await wait(0.3);
+        snap.pluginEdited = false;
+        return structuredClone(snap);
       case "list_maps":
         await wait(0.1);
         return {
           mapsDir: `${base}\\Maps`,
           mapsDirExists: true,
           maps: structuredClone(maps),
+          watchedDir: snap.watchDir,
+          watched: snap.watchDir
+            ? [{ path: `${snap.watchDir}\\Scenes\\Coastline_v4.map`, name: "Coastline_v4", folder: "Scenes", size: 11200000, modified: now - 600, startFile: null, outside: false }]
+            : [],
           history: structuredClone(recent),
           presets: droppedStartFiles
             .filter((f) => f.usage === "procgen")
@@ -1332,8 +1430,185 @@
       case "kit_give":
         await wait(0.6);
         return { players: args.players.length, exact: true };
+      // Add-ons: pages from addonRoot (see above).
+      case "addons_list":
+        return { addons: structuredClone(await mockAddonList()), ...(await mockFound()), folder:`${base}\\DropLaunch-data\\Add-ons`, api: 1, version: "2.1.1" };
+      case "addons_check": {
+        // A browser can't open the zip: any dropped .dladdon is this made-up one.
+        const found = args.paths.filter((p) => /\.dladdon$/i.test(p));
+        const have = (await mockAddonList()).find((a) => a.id === droppedAddon.id);
+        return { addons: found.map((path) => ({ path, ...structuredClone(droppedAddon), linked: false, replaces: have?.version ?? null })), problems: [], rest: args.paths.filter((p) => !/\.dladdon$/i.test(p)) };
+      }
+      case "addon_hide":
+        mockHidden.add(args.path);
+        return null;
+      case "addon_set_on": {
+        const a = (await mockAddonList()).find((x) => x.id === args.id);
+        if (a) a.on = args.on;
+        return null;
+      }
+      case "addon_remove":
+        mockAddons = (await mockAddonList()).filter((x) => x.id !== args.id);
+        return null;
+      case "addon_install": {
+        const list = await mockAddonList();
+        // A downloaded one (Add-ons to download) is the real add-on; anything else the made-up one.
+        const downloaded = /\\\.downloads\\([a-z0-9-]+)-[\d.]+\.dladdon$/.exec(args.path)?.[1];
+        const added = downloaded ? await manifest(downloaded) : { ...structuredClone(droppedAddon), folder: `${base}\\DropLaunch-data\\Add-ons\\${droppedAddon.id}`, linked: false, on: true, base: `${addonRoot}${droppedAddon.id}/`, problem: null };
+        if (!added) throw "mock: that add-on's files aren't there";
+        mockAddons = [...list.filter((a) => a.id !== added.id), added];
+        return structuredClone(added);
+      }
+      case "addons_online": {
+        await wait(0.5);
+        const have = await mockAddonList();
+        const offered = await Promise.all(
+          ONLINE_ADDONS.map(async ({ id, size }) => {
+            const m = await manifest(id);
+            if (!m) return null;
+            const installed = have.find((a) => a.id === id)?.version ?? null;
+            return { id, name: m.name, version: m.version, author: m.author ?? "", description: m.description ?? "", permissions: m.permissions ?? [], icon: m.ui?.[0]?.icon ?? null, size, installed, update: Boolean(installed && installed !== m.version), needs: null };
+          }),
+        );
+        return { addons: offered.filter(Boolean), leftOut: 0 };
+      }
+      case "addon_download": {
+        if (!ONLINE_ADDONS.some((a) => a.id === args.id)) throw `${args.id} isn't in the list of add-ons to download.`;
+        await wait(0.8);
+        const m = await manifest(args.id);
+        if (!m) throw "mock: that add-on's files aren't there";
+        const have = (await mockAddonList()).find((a) => a.id === m.id);
+        const { folder, on, base: _, problem, ...found } = m;
+        return { ...found, path: `${base}\\DropLaunch-data\\Add-ons\\.downloads\\${m.id}-${m.version}.dladdon`, linked: false, replaces: have?.version ?? null, before: have ? structuredClone(have) : null, place: "folder" };
+      }
+      case "addon_download_clear":
+        return null;
+      // Settings → Advanced: the scripts DropLaunch runs before a start / after an update.
+      case "hook_approve":
+        return null;
+      case "hook_run":
+        await wait(0.6);
+        return { lines: [`${server}>echo Done`, "Done"], code: 0, timedOut: false };
+      case "pick_addon":
+        return null;
+      case "addon_call":
+        return addonCall(args.id, args.call, args.args ?? {});
       default:
         throw `mock: unknown command ${cmd}`;
+    }
+  }
+
+  // ---------------------------------------------------------------- add-ons
+  let mockAddons = null;
+  /** .dladdon files lying next to the exe (?found): one to add, one that can't be. */
+  const mockHidden = new Set();
+  async function mockFound() {
+    if (!params.has("found")) return { found: [], unreadable: [] };
+    const have = (await mockAddonList()).find((a) => a.id === droppedAddon.id);
+    const path = `${base}\\wipe-helper-1.2.0.dladdon`;
+    const old = `${base}\\DropLaunch-data\\Add-ons\\old-tool.dladdon`;
+    return {
+      found: have || mockHidden.has(path) ? [] : [{ path, ...structuredClone(droppedAddon), linked: false, replaces: null, before: null, place: "app" }],
+      unreadable: mockHidden.has(old) ? [] : [{ path: old, place: "folder", problem: "Old tool needs DropLaunch 3.0.0 or newer." }],
+    };
+  }
+  let addonsLoading = null;
+  async function mockAddonList() {
+    if (!mockAddons) mockAddons = await (addonsLoading ??= firstAddons());
+    return mockAddons;
+  }
+  /** The add-ons there at the start: none in the demo. */
+  async function firstAddons() {
+    return [];
+  }
+  /** An add-on from addonRoot as added (null when its files aren't there). */
+  async function manifest(id) {
+    const m = await fetch(`${addonRoot}${id}/addon.json?v=dde5365248`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    if (!m) return null;
+    return { homepage: null, network: [], links: [], ...m, ui: m.ui.map((u) => ({ height: 260, ...u })), folder: `${base}\\DropLaunch-data\\Add-ons\\${m.id}`, linked: false, on: true, base: `${addonRoot}${m.id}/`, problem: null };
+  }
+
+
+  /** What a dropped .dladdon "is" in the preview: one that asks for a lot, to show the dialog. */
+  const droppedAddon = {
+    id: "wipe-helper",
+    name: "Wipe helper",
+    version: "1.2.0",
+    author: "Someone else",
+    description: "Counts down to your wipe in chat and restarts the server when it's time.",
+    homepage: null,
+    droplaunch: ">=2.1.0",
+    api: 1,
+    permissions: ["server:read", "server:control", "rcon", "network"],
+    ui: [],
+    network: ["https://api.example.com"],
+    links: [],
+  };
+
+  const addonStore = new Map();
+
+  async function addonCall(id, call, args) {
+    const a = (await mockAddonList()).find((x) => x.id === id);
+    if (!a) throw `There's no add-on called "${id}".`;
+    const need = { "server.status": "server:read", "players.list": "server:read", "console.lines": "console:read", "rcon.send": "rcon", "rcon.ask": "rcon", "server.stop": "server:control", "server.restart": "server:control", "kits.list": "kits", "kits.give": "kits", "maps.list": "maps:read", "configs.list": "configs:read", "configs.read": "configs:read", "configs.write": "configs:write", "startfiles.add": "startfiles:write" }[call];
+    if (need && !a.permissions.includes(need)) throw `${a.name} may not do that: it needs the "${need}" permission in its addon.json.`;
+    const store = addonStore.get(id) ?? new Map();
+    addonStore.set(id, store);
+    const live = () => {
+      if (!serverView?.rcon) throw "The console isn't connected yet.";
+    };
+    switch (call) {
+      case "app.info":
+        return { version: "2.1.1", api: 1, language: "en" };
+      case "storage.get":
+        return store.has(args.key) ? structuredClone(store.get(args.key)) : null;
+      case "storage.keys":
+        return [...store.keys()];
+      case "storage.set":
+        if (args.value == null) store.delete(args.key);
+        else store.set(args.key, structuredClone(args.value));
+        return null;
+      case "storage.remove":
+        store.delete(args.key);
+        return null;
+      case "storage.setMany":
+        for (const [key, value] of Object.entries(args.entries ?? {})) {
+          if (value == null) store.delete(key);
+          else store.set(key, structuredClone(value));
+        }
+        return null;
+      case "startfiles.add": {
+        // Like a dropped start file: kept in DropLaunch-data\StartFiles, offered in the map list.
+        const text = String(args.text ?? "");
+        if (!/RustDedicated/i.test(text) || /\+server\.levelurl/i.test(text)) throw Object.assign(new Error("That isn't a procedural map's start file: it needs RustDedicated with +server settings, and no +server.levelurl."), { code: "invalid" });
+        const name = `${String(args.name ?? "").trim().replace(/\.[^.]+$/, "").replace(/[^A-Za-z0-9-]+/g, "_").replace(/^_+|_+$/g, "") || "start"}.bat`;
+        const replaced = droppedStartFiles.some((f) => f.name.toLowerCase() === name.toLowerCase());
+        if (replaced && args.replace !== true) throw Object.assign(new Error(`There's a start file called ${name} already.`), { code: "exists" });
+        const settings = [...text.matchAll(/\+([a-z_]+\.[a-z_.]+)\s+("[^"]*"|[^\s^]+)/gi)].map(([, k, v]) => [k, v.replace(/^"|"$/g, "")]);
+        const get = (k) => settings.find(([n]) => n === k)?.[1];
+        droppedStartFiles = droppedStartFiles.filter((f) => f.name.toLowerCase() !== name.toLowerCase());
+        droppedStartFiles.unshift({ name, path: `${base}\\DropLaunch-data\\StartFiles\\${name}.txt`, usage: "procgen", args: settings.filter(([k]) => !["server.seed", "server.worldsize", "server.level"].includes(k)), seed: get("server.seed") ?? "12345", size: get("server.worldsize") ?? "4000", added: Math.floor(Date.now() / 1000) });
+        return { name, replaced, inUse: chosenStart.procgen?.toLowerCase() === name.toLowerCase() };
+      }
+      case "server.status":
+        return serverView && structuredClone(serverView);
+      case "console.lines":
+        return structuredClone(consoleLines);
+      case "rcon.send":
+        return invoke("server_command", { text: args.text });
+      case "kits.list":
+        return structuredClone(mockKits);
+      case "kits.give":
+        live();
+        await wait(0.4);
+        return { players: (args.players ?? []).length, exact: true };
+      case "maps.list":
+        return invoke("list_maps", {});
+      case "server.stop":
+      case "server.restart":
+        throw "mock: not in the preview";
+      default:
+        throw `"${call}" isn't something add-ons can ask DropLaunch for.`;
     }
   }
 

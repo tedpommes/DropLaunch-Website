@@ -251,6 +251,10 @@
         case "stop_server":
           if (ok) mark("stop", "done");
           break;
+        // An add-on added (Settings → Add-ons → Add-ons to download, or a dropped .dladdon).
+        case "addon_install":
+          if (ok && result?.id) mark("addon", "done");
+          break;
       }
     },
 
@@ -359,7 +363,7 @@
 
   /** Each step's page (see goTo) and what Show me points at there (null: its Do it line flashes). */
   const SHOW = {
-    setup: { page: "setup", target: (d) => find(d, "#welcome-host") ?? find(d, "#setup-fix") ?? find(d, "#strip-action") },
+    setup: { page: "setup", target: (d) => find(d, "#welcome-maps") ?? find(d, "#setup-fix") ?? find(d, "#strip-action") },
     steamcmd: { page: "setup", target: setupTasks },
     server: { page: "setup", target: setupTasks },
     framework: { page: "setup", target: (d) => find(d, "#setup-framework") ?? setupTasks(d) },
@@ -395,6 +399,21 @@
     stop: { page: "maps", target: (d) => find(d, "#server-panel .btn-danger") },
     update: { page: "files", target: (d) => find(d, "#btn-primary:not([disabled])") ?? find(d, "#btn-verify") },
     files: { page: "setup", target: () => file("theme") },
+    // Settings → Add-ons, at Add-ons to download; once one is added, its tab.
+    addon: {
+      page: "maps",
+      async target(d) {
+        const tab = find(d, ".addon-tab");
+        if (tab) return tab;
+        d.getElementById("btn-settings")?.click();
+        await wait(350);
+        d.getElementById("settings-tab-addons")?.click();
+        await wait(350);
+        const box = d.querySelector(".addon-online");
+        box?.scrollIntoView({ block: "center" });
+        return visible(box);
+      },
+    },
   };
 
   /** A ring around `target` for a few seconds: in the window, or on this page (the folder). */
@@ -475,7 +494,7 @@
       .replace("<head>", `<head>\n    <base href="${APP}" />`)
       .replace("</head>", `  <link rel="stylesheet" href="${new URL("frame.css?v=3", HERE)}" />\n  </head>`)
       // data-demo="tour": the map list starts empty, the maps are in the Downloads folder.
-      .replace(mock, (tag) => `${tag.replace(" data-demo", ' data-demo="tour"')}\n    <script src="${new URL("frame.js?v=7", HERE)}"></script>`);
+      .replace(mock, (tag) => `${tag.replace(" data-demo", ' data-demo="tour"')}\n    <script src="${new URL("frame.js?v=8", HERE)}"></script>`);
   }
 
   async function load() {
