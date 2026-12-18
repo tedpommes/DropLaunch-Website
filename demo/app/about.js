@@ -18,7 +18,7 @@ export function initAbout(ctx) {
     if (!notices) {
       $("about-list").replaceChildren(el("div", { class: "about-empty", text: t("common.loading") }));
       try {
-        const reply = await fetch("licenses.json?v=dde5365248");
+        const reply = await fetch("licenses.json?v=5c87bd8310");
         if (!reply.ok) throw new Error(`HTTP ${reply.status}`);
         notices = await reply.json();
       } catch (err) {

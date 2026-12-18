@@ -383,7 +383,7 @@
   const builtInThemes = async () =>
     (mockThemes ??= await Promise.all(
       ["default", "light", "grey", "vibrant"].map(async (id) => {
-        const file = await (await fetch(`themes/${id}.json?v=dde5365248`)).json();
+        const file = await (await fetch(`themes/${id}.json?v=5c87bd8310`)).json();
         return { id, name: file.theme.name, mode: file.theme.mode, source: "builtIn", file: null, colors: file.colors };
       }),
     ));
@@ -873,7 +873,7 @@
       case "get_state":
         return structuredClone(snap);
       case "language_state": {
-        const file = await (await fetch("lang/en.json?v=dde5365248")).json();
+        const file = await (await fetch("lang/en.json?v=5c87bd8310")).json();
         const languages = [{ code: "en", name: "English", source: "builtIn", file: null }, ...structuredClone(addedLanguages)];
         return { code: "en", name: "English", strings: file.strings, languages, folder: `${base}\\DropLaunch-data\\Languages` };
       }
@@ -1432,7 +1432,7 @@
         return { players: args.players.length, exact: true };
       // Add-ons: pages from addonRoot (see above).
       case "addons_list":
-        return { addons: structuredClone(await mockAddonList()), ...(await mockFound()), folder:`${base}\\DropLaunch-data\\Add-ons`, api: 1, version: "2.1.1" };
+        return { addons: structuredClone(await mockAddonList()), ...(await mockFound()), folder:`${base}\\DropLaunch-data\\Add-ons`, api: 1, version: "2.1.1", calls: ADDON_CALLS };
       case "addons_check": {
         // A browser can't open the zip: any dropped .dladdon is this made-up one.
         const found = args.paths.filter((p) => /\.dladdon$/i.test(p));
@@ -1499,6 +1499,8 @@
   }
 
   // ---------------------------------------------------------------- add-ons
+  /** The calls DropLaunch takes from add-ons (commands.rs ADDON_CALLS): what droplaunch.has answers from. */
+  const ADDON_CALLS = ["app.info", "storage.get", "storage.set", "storage.setMany", "storage.remove", "storage.keys", "server.status", "server.stop", "server.restart", "players.list", "console.lines", "rcon.send", "rcon.ask", "kits.list", "kits.give", "maps.list", "maps.picture", "reports.list", "reports.setFixed", "reports.teleport", "reports.delete", "configs.list", "configs.read", "configs.write", "startfiles.add"];
   let mockAddons = null;
   /** .dladdon files lying next to the exe (?found): one to add, one that can't be. */
   const mockHidden = new Set();
@@ -1523,7 +1525,7 @@
   }
   /** An add-on from addonRoot as added (null when its files aren't there). */
   async function manifest(id) {
-    const m = await fetch(`${addonRoot}${id}/addon.json?v=dde5365248`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    const m = await fetch(`${addonRoot}${id}/addon.json?v=5c87bd8310`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
     if (!m) return null;
     return { homepage: null, network: [], links: [], ...m, ui: m.ui.map((u) => ({ height: 260, ...u })), folder: `${base}\\DropLaunch-data\\Add-ons\\${m.id}`, linked: false, on: true, base: `${addonRoot}${m.id}/`, problem: null };
   }

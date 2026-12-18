@@ -165,7 +165,7 @@ export function initKits(ctx) {
     let list = await invoke("kit_items").catch(() => null);
     if (!list) {
       try {
-        list = await (await fetch("kits/items.json?v=dde5365248")).json();
+        list = await (await fetch("kits/items.json?v=5c87bd8310")).json();
       } catch {
         list = [];
       }
